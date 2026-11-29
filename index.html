@@ -153,10 +153,11 @@
       top: 0;
       left: 0;
       width: 100%;
-      padding: 16px 20px;
+      padding: 16px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       z-index: 10;
       pointer-events: none;
     }
@@ -172,20 +173,22 @@
       flex-direction: column;
       align-items: flex-start;
       gap: 8px;
+      flex: 1 1 auto;
+      min-width: 0;
     }
 
     .vn-clock {
       display: inline-flex;
       align-items: center;
       justify-content: flex-start;
-      max-width: calc(100vw - 82px);
-      min-height: 44px;
-      font-size: 14px;
+      max-width: 100%;
+      min-height: 42px;
+      font-size: 13px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       background: var(--card-bg);
       border: 1px solid var(--border-color);
-      padding: 10px 16px;
+      padding: 8px 11px;
       border-radius: 999px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
       overflow: hidden;
@@ -217,9 +220,10 @@
     .vn-clock-quote-wrap {
       display: inline-flex;
       align-items: center;
+      flex: 0 1 auto;
       min-width: 0;
-      max-width: 210px;
-      margin-right: 12px;
+      max-width: 240px;
+      margin-right: 6px;
       opacity: 1;
       overflow: hidden;
       transform: translateX(0);
@@ -240,18 +244,18 @@
     }
 
     .vn-clock-quote {
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--text-color);
       opacity: 1;
       white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
+      text-overflow: clip;
       display: block;
     }
 
     .vn-clock-time {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
       color: var(--text-color);
       flex-shrink: 0;
@@ -261,16 +265,16 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
+      font-size: 15px;
       line-height: 1;
-      margin-left: 8px;
+      margin-left: 5px;
       flex-shrink: 0;
     }
 
     .vn-clock-icon svg,
     .vn-clock-icon img {
-      width: 19px;
-      height: 19px;
+      width: 17px;
+      height: 17px;
       object-fit: contain;
       display: block;
     }
@@ -303,8 +307,9 @@
       background: var(--card-bg);
       border: 1px solid var(--border-color);
       color: var(--text-color);
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
       border-radius: 10px;
       display: flex;
       flex-direction: column;
@@ -763,6 +768,7 @@
 
     .version-modal-backdrop.active {
       display: flex !important;
+      pointer-events: auto;
     }
 
     .version-modal {
@@ -1025,7 +1031,7 @@
     <div class="game-card">
       <div class="card-banner-wrap">
         <img
-          src="https://github.com/Baothichlammod/image/raw/refs/heads/main/IMG_9994.jpeg"
+          src="https://raw.githubusercontent.com/Baothichlammod/image/refs/heads/main/IMG_9390.png"
           alt="Ảnh bìa Delta iOS"
           class="card-banner"
         />
@@ -1052,7 +1058,7 @@
       <div class="card-body">
         <div class="app-header-row">
           <img
-            src="https://github.com/baothichlamcode/Image/raw/refs/heads/main/IMG_9801.jpeg"
+            src="https://raw.githubusercontent.com/Baothichlammod/image/refs/heads/main/IMG_9801.jpeg"
             alt="Logo Delta iOS"
             class="app-icon"
           />
@@ -1075,7 +1081,7 @@
     <div class="game-card">
       <div class="card-banner-wrap">
         <img
-          src="https://github.com/Baothichlammod/image/raw/refs/heads/main/IMG_9994.jpeg"
+          src="https://raw.githubusercontent.com/Baothichlammod/image/refs/heads/main/IMG_9390.png"
           alt="Ảnh bìa Delta Android"
           class="card-banner"
         />
@@ -1102,7 +1108,7 @@
       <div class="card-body">
         <div class="app-header-row">
           <img
-            src="https://github.com/baothichlamcode/Image/raw/refs/heads/main/IMG_9801.jpeg"
+            src="https://raw.githubusercontent.com/Baothichlammod/image/refs/heads/main/IMG_9801.jpeg"
             alt="Logo Delta Android"
             class="app-icon"
           />
@@ -1311,7 +1317,13 @@
           }
           quoteWrap.classList.remove("collapsed");
           if (clockEl) clockEl.classList.remove("collapsed-clock");
-          const exactWidth = Math.min(quoteEl.scrollWidth, 210);
+          const barWidth = (document.querySelector(".top-bar")?.clientWidth) || window.innerWidth || 360;
+          const timeW = (timeEl && timeEl.offsetWidth) ? timeEl.offsetWidth : 58;
+          const iconW = (iconEl && iconEl.offsetWidth) ? iconEl.offsetWidth : 22;
+          // Trừ lề bar (28px), nút menu (40px), gap (8px), padding pill (22px), margin/icon (~16px)
+          const availQuoteMax = Math.max(120, barWidth - 114 - timeW - iconW);
+          quoteWrap.style.maxWidth = availQuoteMax + "px";
+          const exactWidth = Math.min(quoteEl.scrollWidth + 2, availQuoteMax);
           if (exactWidth > 0) {
             quoteWrap.style.width = exactWidth + "px";
           }
@@ -1568,16 +1580,44 @@
       document.addEventListener("pointerup", clearPressedState);
       document.addEventListener("pointercancel", clearPressedState);
 
+      let modalOpenedAt = 0;
+      const origOpenVersionModal = window.openVersionModal;
+      window.openVersionModal = function(platformOrEvent, maybeEvent) {
+        modalOpenedAt = Date.now();
+        origOpenVersionModal(platformOrEvent, maybeEvent);
+      };
+
       function handleOutsideModalDismiss(e) {
-        if (!versionModalBackdrop.classList.contains("active")) return;
-        const modalBox = versionModalBackdrop.querySelector(".version-modal");
-        if (modalBox && modalBox.contains(e.target)) return;
-        if (e.target.closest("#openVersionModalBtn, #openAndroidVersionModalBtn")) return;
+        const modalEl = document.getElementById("versionModalBackdrop");
+        if (!modalEl) return;
+        const isOpen = modalEl.classList.contains("active") || getComputedStyle(modalEl).display !== "none";
+        if (!isOpen) return;
+        if (Date.now() - modalOpenedAt < 180) return;
+
+        const targetEl = (e.target && e.target.nodeType === 1)
+          ? e.target
+          : (e.target && e.target.parentElement) || null;
+
+        // Chỉ giữ nguyên khi chạm vào 2 ô lựa chọn hoặc nút X đóng
+        if (targetEl && typeof targetEl.closest === "function") {
+          if (targetEl.closest(".version-option")) return;
+          if (targetEl.closest("#closeVersionModalBtn")) return;
+        }
+
+        // Đóng bảng ngay khi chạm/click vào mọi vùng còn lại (khung ngoài, viền, khoảng trống trong modal, nền mờ)
         closeVersionModal();
       }
 
-      document.addEventListener("click", handleOutsideModalDismiss, true);
-      document.addEventListener("touchend", handleOutsideModalDismiss, true);
+      function registerModalDismissListeners(root) {
+        if (!root || !root.addEventListener) return;
+        root.addEventListener("pointerdown", handleOutsideModalDismiss, true);
+        root.addEventListener("touchstart", handleOutsideModalDismiss, true);
+        root.addEventListener("mousedown", handleOutsideModalDismiss, true);
+        root.addEventListener("click", handleOutsideModalDismiss, true);
+      }
+
+      registerModalDismissListeners(document);
+      registerModalDismissListeners(window);
     }
 
     document.addEventListener("keydown", (e) => {
