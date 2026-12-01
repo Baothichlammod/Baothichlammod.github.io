@@ -47,6 +47,123 @@
       overflow-x: hidden;
     }
 
+    /* Màn hình xác minh không phải bot */
+    .bot-verify-screen {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg-color);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 120;
+    }
+
+    .bot-verify-screen.active {
+      display: flex;
+    }
+
+    .bot-verify-card {
+      width: 100%;
+      max-width: 390px;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 22px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+    }
+
+    .bot-verify-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-color);
+      background-color: rgba(88, 166, 255, 0.12);
+      border: 1px solid rgba(88, 166, 255, 0.28);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .bot-verify-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-color);
+      margin-bottom: 6px;
+    }
+
+    .bot-verify-desc {
+      font-size: 13.5px;
+      color: var(--subtext-color);
+      margin-bottom: 18px;
+      line-height: 1.4;
+    }
+
+    .bot-verify-question-box {
+      background-color: var(--bg-color);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--accent-color);
+      margin-bottom: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bot-verify-input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-color);
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      margin-bottom: 10px;
+      transition: border-color 0.2s ease;
+    }
+
+    .bot-verify-input:focus {
+      border-color: var(--accent-color);
+    }
+
+    .bot-verify-error {
+      min-height: 19px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #f85149;
+      margin-bottom: 10px;
+    }
+
+    .bot-verify-submit {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 999px;
+      background-color: var(--btn-blue);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+
+    .bot-verify-submit:hover {
+      background-color: var(--btn-blue-hover);
+    }
+
+    .bot-verify-submit:active {
+      transform: scale(0.99);
+    }
+
     /* Màn hình khởi động có animation 3 giây rồi mờ dần */
     .splash-screen {
       position: fixed;
@@ -945,6 +1062,26 @@
 </head>
 <body>
 
+  <!-- Màn hình xác minh bạn không phải là bot -->
+  <div class="bot-verify-screen" id="botVerifyScreen" role="dialog" aria-modal="true" aria-labelledby="botVerifyTitle">
+    <div class="bot-verify-card">
+      <div class="bot-verify-badge">🛡️ Xác minh bảo mật</div>
+      <div class="bot-verify-title" id="botVerifyTitle">Xác minh bạn không phải là bot</div>
+      <div class="bot-verify-desc">Vui lòng giải phép tính bên dưới để tiếp tục truy cập trang web</div>
+      <div class="bot-verify-question-box" id="botVerifyQuestion">192 + 808 = ?</div>
+      <input
+        type="number"
+        inputmode="numeric"
+        id="botVerifyInput"
+        class="bot-verify-input"
+        placeholder="Nhập đáp án..."
+        autocomplete="off"
+      />
+      <div class="bot-verify-error" id="botVerifyError"></div>
+      <button type="button" id="botVerifySubmitBtn" class="bot-verify-submit">Xác nhận</button>
+    </div>
+  </div>
+
   <!-- Màn hình khởi động có animation 3 giây rồi mờ dần -->
   <div class="splash-screen" id="splashScreen">
     <div class="splash-avatar-ring">
@@ -1191,10 +1328,23 @@
   </aside>
 
   <script>
-    // Màn hình khởi động có animation 3 giây rồi mờ dần
-    window.addEventListener("DOMContentLoaded", () => {
+    // Xác minh không phải bot (lưu trạng thái vào localStorage để lần sau không cần nhập lại)
+    const BOT_VERIFIED_KEY = "baothichlammod_bot_verified_v1";
+    const BOT_CHALLENGES = [
+      { question: "192 + 808 = ?", answer: 1000 },
+      { question: "94 + 6 = ?", answer: 100 },
+      { question: "8 + 1 + 1 = ?", answer: 10 }
+    ];
+
+    function startSplashSequence() {
       const splash = document.getElementById("splashScreen");
       if (splash) {
+        const bar = splash.querySelector(".splash-progress-bar");
+        if (bar) {
+          bar.style.animation = "none";
+          void bar.offsetWidth;
+          bar.style.animation = "splashLoad3s linear forwards";
+        }
         setTimeout(() => {
           splash.classList.add("fade-out");
           setTimeout(() => {
@@ -1202,6 +1352,80 @@
           }, 700);
         }, 3000);
       }
+    }
+
+    function initBotVerification() {
+      const verifyScreen = document.getElementById("botVerifyScreen");
+      const questionEl = document.getElementById("botVerifyQuestion");
+      const inputEl = document.getElementById("botVerifyInput");
+      const errorEl = document.getElementById("botVerifyError");
+      const submitBtn = document.getElementById("botVerifySubmitBtn");
+
+      let isVerified = false;
+      try {
+        isVerified = localStorage.getItem(BOT_VERIFIED_KEY) === "true";
+      } catch (e) {
+        isVerified = false;
+      }
+
+      if (isVerified) {
+        if (verifyScreen) verifyScreen.classList.remove("active");
+        startSplashSequence();
+        return;
+      }
+
+      let challengeIdx = 0;
+      if (verifyScreen) verifyScreen.classList.add("active");
+      if (questionEl) questionEl.textContent = BOT_CHALLENGES[challengeIdx].question;
+      if (inputEl) setTimeout(() => inputEl.focus(), 100);
+
+      function handleVerifySubmit() {
+        if (!inputEl) return;
+        const rawVal = inputEl.value.trim();
+        if (rawVal === "") {
+          if (errorEl) errorEl.textContent = "Vui lòng nhập đáp án!";
+          inputEl.focus();
+          return;
+        }
+
+        const userAns = Number(rawVal);
+        const currentChallenge = BOT_CHALLENGES[challengeIdx];
+
+        if (userAns === currentChallenge.answer) {
+          try {
+            localStorage.setItem(BOT_VERIFIED_KEY, "true");
+          } catch (e) {}
+          if (errorEl) errorEl.textContent = "";
+          if (verifyScreen) verifyScreen.classList.remove("active");
+          startSplashSequence();
+        } else {
+          if (challengeIdx < BOT_CHALLENGES.length - 1) {
+            challengeIdx++;
+          } else {
+            challengeIdx = 0;
+          }
+          if (questionEl) questionEl.textContent = BOT_CHALLENGES[challengeIdx].question;
+          if (errorEl) errorEl.textContent = "Sai đáp án! Hãy giải bài toán mới bên trên.";
+          inputEl.value = "";
+          inputEl.focus();
+        }
+      }
+
+      if (submitBtn) {
+        submitBtn.addEventListener("click", handleVerifySubmit);
+      }
+      if (inputEl) {
+        inputEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            handleVerifySubmit();
+          }
+        });
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initBotVerification();
     });
 
     // Hiệu ứng gõ chữ bio: chạy lần lượt và dừng hẳn tại "Scroll down to explore 👇" (không lặp lại)
