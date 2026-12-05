@@ -1337,7 +1337,7 @@
     function generateMathChallenge() {
       const MIN_ANS = 100;
       const MAX_ANS = 1000;
-      const mode = randInt(0, 3); // 0: cộng (+), 1: trừ (-), 2: nhân (×), 3: chia (÷)
+      const mode = randInt(0, 1); // 0: cộng (+), 1: trừ (-)
 
       if (mode === 0) {
         const answer = randInt(MIN_ANS, MAX_ANS);
@@ -1346,36 +1346,11 @@
         return { question: `${a} + ${b} = ?`, answer };
       }
 
-      if (mode === 1) {
-        const answer = randInt(MIN_ANS, MAX_ANS);
-        const maxSub = Math.min(900, MAX_ANS - answer);
-        const b = randInt(1, Math.max(1, maxSub));
-        const a = answer + b;
-        return { question: `${a} - ${b} = ?`, answer };
-      }
-
-      if (mode === 2) {
-        // Phép nhân: tạo cặp (a, b) sao cho tích nằm trong [100, 1000]
-        let a = 1;
-        let b = 100;
-        for (let attempt = 0; attempt < 50; attempt++) {
-          const candidateA = randInt(2, 50);
-          const minB = Math.ceil(MIN_ANS / candidateA);
-          const maxB = Math.floor(MAX_ANS / candidateA);
-          if (minB <= maxB) {
-            a = candidateA;
-            b = randInt(minB, maxB);
-            break;
-          }
-        }
-        return { question: `${a} × ${b} = ?`, answer: a * b };
-      }
-
-      // Phép chia hết: thương (đáp án) nằm trong [100, 1000], số chia b >= 2
       const answer = randInt(MIN_ANS, MAX_ANS);
-      const b = randInt(2, 9);
-      const a = answer * b;
-      return { question: `${a} ÷ ${b} = ?`, answer };
+      const maxSub = Math.min(900, MAX_ANS - answer);
+      const b = randInt(1, Math.max(1, maxSub));
+      const a = answer + b;
+      return { question: `${a} - ${b} = ?`, answer };
     }
 
     function startSplashSequence() {
