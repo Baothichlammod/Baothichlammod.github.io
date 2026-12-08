@@ -116,23 +116,47 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .bot-verify-input {
-      width: 100%;
-      padding: 13px 14px;
+    .bot-verify-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .bot-verify-option-btn {
+      padding: 13px 8px;
       border-radius: 12px;
       border: 1.5px solid var(--border-color);
       background-color: var(--bg-color);
       color: var(--text-color);
-      font-size: 16px;
-      font-weight: 700;
-      text-align: center;
-      outline: none;
-      margin-bottom: 10px;
-      transition: border-color 0.2s ease;
+      font-size: 17px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
 
-    .bot-verify-input:focus {
+    .bot-verify-option-btn:hover {
       border-color: var(--accent-color);
+      background-color: var(--hover-bg);
+    }
+
+    .bot-verify-option-btn:active {
+      transform: scale(0.96);
+    }
+
+    .bot-verify-option-btn.wrong {
+      border-color: #f85149;
+      background-color: rgba(248, 81, 73, 0.14);
+      color: #f85149;
+    }
+
+    .bot-verify-option-btn.correct {
+      border-color: #2ea043;
+      background-color: rgba(46, 160, 67, 0.18);
+      color: #3fb950;
     }
 
     .bot-verify-error {
@@ -140,28 +164,7 @@
       font-size: 13px;
       font-weight: 600;
       color: #f85149;
-      margin-bottom: 10px;
-    }
-
-    .bot-verify-submit {
-      width: 100%;
-      padding: 13px 16px;
-      border: none;
-      border-radius: 999px;
-      background-color: var(--btn-blue);
-      color: #ffffff;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background-color 0.2s ease, transform 0.1s ease;
-    }
-
-    .bot-verify-submit:hover {
-      background-color: var(--btn-blue-hover);
-    }
-
-    .bot-verify-submit:active {
-      transform: scale(0.99);
+      margin-bottom: 2px;
     }
 
     /* Màn hình khởi động có animation 3 giây rồi mờ dần */
@@ -1067,18 +1070,10 @@
     <div class="bot-verify-card">
       <div class="bot-verify-badge">🛡️ Xác minh bảo mật</div>
       <div class="bot-verify-title" id="botVerifyTitle">Xác minh bạn không phải là bot</div>
-      <div class="bot-verify-desc">Vui lòng giải phép tính bên dưới để tiếp tục truy cập trang web</div>
+      <div class="bot-verify-desc">Chọn 1 trong 6 đáp án đúng bên dưới để tiếp tục truy cập</div>
       <div class="bot-verify-question-box" id="botVerifyQuestion">Đang tạo phép tính...</div>
-      <input
-        type="number"
-        inputmode="numeric"
-        id="botVerifyInput"
-        class="bot-verify-input"
-        placeholder="Nhập đáp án..."
-        autocomplete="off"
-      />
+      <div class="bot-verify-options" id="botVerifyOptions"></div>
       <div class="bot-verify-error" id="botVerifyError"></div>
-      <button type="button" id="botVerifySubmitBtn" class="bot-verify-submit">Xác nhận</button>
     </div>
   </div>
 
@@ -1335,22 +1330,49 @@
     }
 
     function generateMathChallenge() {
-      const MIN_ANS = 100;
-      const MAX_ANS = 1000;
+      const MIN_ANS = 5;
+      const MAX_ANS = 100;
       const mode = randInt(0, 1); // 0: cộng (+), 1: trừ (-)
 
+      let question = "";
+      let answer = 5;
+
       if (mode === 0) {
-        const answer = randInt(MIN_ANS, MAX_ANS);
+        answer = randInt(MIN_ANS, MAX_ANS);
         const a = randInt(1, answer - 1);
         const b = answer - a;
-        return { question: `${a} + ${b} = ?`, answer };
+        question = `${a} + ${b} = ?`;
+      } else {
+        answer = randInt(MIN_ANS, MAX_ANS);
+        const maxSub = Math.min(95, MAX_ANS - answer);
+        const b = randInt(1, Math.max(1, maxSub));
+        const a = answer + b;
+        question = `${a} - ${b} = ?`;
       }
 
-      const answer = randInt(MIN_ANS, MAX_ANS);
-      const maxSub = Math.min(900, MAX_ANS - answer);
-      const b = randInt(1, Math.max(1, maxSub));
-      const a = answer + b;
-      return { question: `${a} - ${b} = ?`, answer };
+      // Tạo 6 đáp án khác nhau trong khoảng [5, 100], gồm 1 đáp án đúng và 5 đáp án nhiễu
+      const choiceSet = new Set([answer]);
+      const nearOffsets = [-10, -5, -3, -2, -1, 1, 2, 3, 5, 10];
+      while (choiceSet.size < 6) {
+        let candidate;
+        if (Math.random() < 0.65) {
+          const offset = nearOffsets[randInt(0, nearOffsets.length - 1)];
+          candidate = answer + offset;
+        } else {
+          candidate = randInt(MIN_ANS, MAX_ANS);
+        }
+        if (candidate >= MIN_ANS && candidate <= MAX_ANS) {
+          choiceSet.add(candidate);
+        }
+      }
+
+      const options = Array.from(choiceSet);
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = randInt(0, i);
+        [options[i], options[j]] = [options[j], options[i]];
+      }
+
+      return { question, answer, options };
     }
 
     function startSplashSequence() {
@@ -1374,9 +1396,8 @@
     function initBotVerification() {
       const verifyScreen = document.getElementById("botVerifyScreen");
       const questionEl = document.getElementById("botVerifyQuestion");
-      const inputEl = document.getElementById("botVerifyInput");
+      const optionsEl = document.getElementById("botVerifyOptions");
       const errorEl = document.getElementById("botVerifyError");
-      const submitBtn = document.getElementById("botVerifySubmitBtn");
 
       let isVerified = false;
       try {
@@ -1391,49 +1412,51 @@
         return;
       }
 
+      let isLocked = false;
       let currentChallenge = generateMathChallenge();
-      if (verifyScreen) verifyScreen.classList.add("active");
-      if (questionEl) questionEl.textContent = currentChallenge.question;
-      if (inputEl) setTimeout(() => inputEl.focus(), 100);
 
-      function handleVerifySubmit() {
-        if (!inputEl) return;
-        const rawVal = inputEl.value.trim();
-        if (rawVal === "") {
-          if (errorEl) errorEl.textContent = "Vui lòng nhập đáp án!";
-          inputEl.focus();
-          return;
-        }
+      function renderChallenge() {
+        if (questionEl) questionEl.textContent = currentChallenge.question;
+        if (!optionsEl) return;
+        optionsEl.innerHTML = "";
 
-        const userAns = Number(rawVal);
+        currentChallenge.options.forEach((optVal) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "bot-verify-option-btn";
+          btn.textContent = String(optVal);
+          btn.addEventListener("click", () => {
+            if (isLocked) return;
 
-        if (userAns === currentChallenge.answer) {
-          try {
-            localStorage.setItem(BOT_VERIFIED_KEY, "true");
-          } catch (e) {}
-          if (errorEl) errorEl.textContent = "";
-          if (verifyScreen) verifyScreen.classList.remove("active");
-          startSplashSequence();
-        } else {
-          currentChallenge = generateMathChallenge();
-          if (questionEl) questionEl.textContent = currentChallenge.question;
-          if (errorEl) errorEl.textContent = "Sai đáp án! Hãy giải bài toán ngẫu nhiên mới bên trên.";
-          inputEl.value = "";
-          inputEl.focus();
-        }
-      }
-
-      if (submitBtn) {
-        submitBtn.addEventListener("click", handleVerifySubmit);
-      }
-      if (inputEl) {
-        inputEl.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            handleVerifySubmit();
-          }
+            if (optVal === currentChallenge.answer) {
+              isLocked = true;
+              btn.classList.add("correct");
+              try {
+                localStorage.setItem(BOT_VERIFIED_KEY, "true");
+              } catch (e) {}
+              if (errorEl) errorEl.textContent = "";
+              setTimeout(() => {
+                if (verifyScreen) verifyScreen.classList.remove("active");
+                startSplashSequence();
+              }, 220);
+            } else {
+              isLocked = true;
+              btn.classList.add("wrong");
+              if (errorEl) errorEl.textContent = "Sai đáp án! Đang đổi câu hỏi mới...";
+              setTimeout(() => {
+                currentChallenge = generateMathChallenge();
+                if (errorEl) errorEl.textContent = "";
+                isLocked = false;
+                renderChallenge();
+              }, 450);
+            }
+          });
+          optionsEl.appendChild(btn);
         });
       }
+
+      if (verifyScreen) verifyScreen.classList.add("active");
+      renderChallenge();
     }
 
     window.addEventListener("DOMContentLoaded", () => {
